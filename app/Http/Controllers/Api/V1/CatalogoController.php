@@ -63,4 +63,52 @@ class CatalogoController extends Controller
     {
         return $this->ok(Categoria::orderBy('nombre')->get(['id', 'nombre']));
     }
+
+    /**
+     * Actividad 5.3: datos informativos abiertos para las páginas públicas del cliente
+     * (contadores, categorías con su total, precios, destacados y avisos). Solo lectura, sin token.
+     */
+    public function informacion()
+    {
+        $base = Producto::query();
+        $total = (clone $base)->count();
+        $disponibles = (clone $base)->where('stock', '>', 0)->count();
+        $economicos = (clone $base)->where('precio', '<=', 100)->count();
+
+        $categorias = Categoria::withCount('productos')->orderBy('nombre')->get()
+            ->map(fn ($c) => ['id' => $c->id, 'nombre' => $c->nombre, 'total' => (int) $c->productos_count]);
+
+        $destacados = Producto::with('categoria:id,nombre')->where('stock', '>', 0)
+            ->orderByDesc('id')->limit(3)->get()
+            ->map(fn ($p) => (new ProductoPublicoResource($p))->resolve());
+
+        $avisos = [];
+        if ($economicos > 0) {
+            $avisos[] = "Hay {$economicos} prendas por \$100 o menos.";
+        }
+        if ((clone $base)->where('condicion', 'nuevo')->count() > 0) {
+            $avisos[] = 'Llegaron prendas nuevas al banco de ropa.';
+        }
+        if ($disponibles === 0) {
+            $avisos[] = 'Por ahora no hay prendas disponibles. Vuelve pronto.';
+        }
+
+        return $this->ok([
+            'totales' => [
+                'productos' => $total,
+                'disponibles' => $disponibles,
+                'categorias' => $categorias->count(),
+                'nuevos' => (clone $base)->where('condicion', 'nuevo')->count(),
+                'usados' => (clone $base)->where('condicion', 'usado')->count(),
+            ],
+            'precios' => [
+                'minimo' => $total ? (float) (clone $base)->min('precio') : 0.0,
+                'maximo' => $total ? (float) (clone $base)->max('precio') : 0.0,
+                'promedio' => $total ? round((float) (clone $base)->avg('precio'), 2) : 0.0,
+            ],
+            'categorias' => $categorias,
+            'destacados' => $destacados,
+            'avisos' => $avisos,
+        ]);
+    }
 }

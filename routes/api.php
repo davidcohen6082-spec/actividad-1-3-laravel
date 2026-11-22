@@ -78,6 +78,9 @@ Route::prefix('v1')->group(function () {
         // Públicas
         Route::get('catalogo', [CatalogoController::class, 'productos'])->name('v1.client.catalogo');
         Route::get('catalogo/{id}', [CatalogoController::class, 'producto'])->whereNumber('id')->name('v1.client.catalogo.show');
+        // 5.3: secciones informativas abiertas (también fuera de cualquier middleware auth:sanctum).
+        Route::get('categorias', [CatalogoController::class, 'categorias'])->name('v1.client.categorias');
+        Route::get('informacion', [CatalogoController::class, 'informacion'])->name('v1.client.informacion');
         Route::post('register', [Client\AuthController::class, 'register'])->middleware('throttle:auth-api')->name('v1.client.register');
         Route::post('login', [Client\AuthController::class, 'login'])->middleware('throttle:auth-api')->name('v1.client.login');
 
