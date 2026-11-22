@@ -270,10 +270,11 @@ class ClientApiV44Test extends TestCase
     {
         $a = $this->registrar('a');
         $ajeno = Orden::firstOrFail();
+        $estadoAntes = $ajeno->estado; // el seeder puede dejarlo ya cancelado: se compara contra el estado original
 
         $this->api('GET', "mis-registros/{$ajeno->id}", [], $a)->assertStatus(403);
         $this->api('DELETE', "mis-registros/{$ajeno->id}", [], $a)->assertStatus(403);
-        $this->assertNotSame('cancelada', $ajeno->fresh()->estado);
+        $this->assertSame($estadoAntes, $ajeno->fresh()->estado);
     }
 
     public function test_propietario_consulta_modifica_y_cancela(): void
