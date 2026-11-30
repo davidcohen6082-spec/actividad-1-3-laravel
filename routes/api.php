@@ -6,20 +6,6 @@ use App\Http\Controllers\Api\V1\Client;
 use App\Http\Controllers\Api\V1\Cliente;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| API v1 — Sistema de Gestión para Bancos de Ropa y Artículos de Segunda Mano
-|--------------------------------------------------------------------------
-| Prefijo automático de Laravel: /api  ->  URL final: /api/v1/...
-|
-|  Público   /api/v1/productos, /api/v1/categorias        (sin autenticación)
-|  Admin     /api/v1/admin/...    token Sanctum con habilidad "admin"   + Gates por nivel
-|  Cliente   /api/v1/cliente/...  token Sanctum con habilidad "cliente" + Policies
-|
-| El prefijo "admin"/"cliente" NO es la medida de seguridad: la protección real la dan los
-| middleware auth:sanctum + solo.admin / solo.cliente y las reglas de autorización.
-*/
-
 Route::prefix('v1')->group(function () {
 
     // ------------------------------------------------------------------ PÚBLICO
@@ -37,10 +23,6 @@ Route::prefix('v1')->group(function () {
             Route::get('perfil', [Admin\AuthController::class, 'perfil'])->name('v1.admin.perfil');
             Route::post('logout', [Admin\AuthController::class, 'logout'])->name('v1.admin.logout');
 
-            // CRUD + papelera. La papelera se modela como subrecurso (sustantivo):
-            //   GET    /admin/{recurso}/papelera         lista los eliminados
-            //   PATCH  /admin/{recurso}/papelera/{id}    restaura
-            //   DELETE /admin/{recurso}/papelera/{id}    elimina definitivamente
             $recurso = function (string $nombre, string $controlador, bool $conPapelera = true) {
                 if ($conPapelera) {
                     Route::get("{$nombre}/papelera", [$controlador, 'papelera'])->name("v1.admin.{$nombre}.papelera");
@@ -52,40 +34,36 @@ Route::prefix('v1')->group(function () {
             };
 
             $recurso('roles', Admin\RolController::class);
-            // Actividad 4.3: cambio de estado / rol de cualquier cuenta (cliente o administrador).
+
             Route::patch('usuarios/{id}/estado', [Admin\UsuarioController::class, 'estado'])->whereNumber('id')->name('v1.admin.usuarios.estado');
             $recurso('usuarios', Admin\UsuarioController::class);
 
-            // Actividad 4.3: recursos (artículos) con FormRequest, JsonResource y Policy. El listado incluye inactivos.
-            // 5.2: la protección auth:sanctum + solo.admin vuelve a cubrir TODAS las rutas administrativas.
             Route::apiResource('recursos', Admin\RecursoAdminController::class)
                 ->parameters(['recursos' => 'id'])->names('v1.admin.recursos');
             $recurso('categorias', Admin\CategoriaController::class, conPapelera: false);
             $recurso('logs', Admin\LogController::class);
 
-            // Pedidos: consulta y cambio de estado (los crea el cliente).
+
             Route::get('pedidos', [Admin\PedidoController::class, 'index'])->name('v1.admin.pedidos.index');
             Route::get('pedidos/{id}', [Admin\PedidoController::class, 'show'])->whereNumber('id')->name('v1.admin.pedidos.show');
             Route::patch('pedidos/{id}', [Admin\PedidoController::class, 'update'])->whereNumber('id')->name('v1.admin.pedidos.update');
 
-            // Reportes
+ 
             Route::get('reportes/resumen', [Admin\ReporteController::class, 'resumen'])->name('v1.admin.reportes.resumen');
         });
     });
 
-    // ------------------------------------------------- ÁREA CLIENTE · Actividad 4.4 (/api/v1/client)
+
     Route::prefix('client')->group(function () {
-        // Públicas
+
         Route::get('catalogo', [CatalogoController::class, 'productos'])->name('v1.client.catalogo');
         Route::get('catalogo/{id}', [CatalogoController::class, 'producto'])->whereNumber('id')->name('v1.client.catalogo.show');
-        // 5.3: secciones informativas abiertas (también fuera de cualquier middleware auth:sanctum).
+
         Route::get('categorias', [CatalogoController::class, 'categorias'])->name('v1.client.categorias');
         Route::get('informacion', [CatalogoController::class, 'informacion'])->name('v1.client.informacion');
         Route::post('register', [Client\AuthController::class, 'register'])->middleware('throttle:auth-api')->name('v1.client.register');
         Route::post('login', [Client\AuthController::class, 'login'])->middleware('throttle:auth-api')->name('v1.client.login');
 
-        // Privadas: token Sanctum con habilidad "cliente". La propiedad de los datos la
-        // garantizan el Eloquent Scope (listas) y la OrdenPolicy (acciones sobre un registro).
         Route::middleware(['auth:sanctum', 'solo.cliente'])->group(function () {
             Route::post('logout', [Client\AuthController::class, 'logout'])->name('v1.client.logout');
 
