@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Concerns\RespuestasApi;
 use App\Http\Controllers\Controller;
 use App\Models\Apartado;
 use App\Models\Orden;
+use App\Models\Pago;
 use App\Models\Reservacion;
 use Illuminate\Http\Request;
 
@@ -30,9 +31,15 @@ class PanelController extends Controller
                 'total' => (int) $pedidos->sum('total'),
                 'pendientes' => (int) ($pedidos['pendiente']->total ?? 0),
                 'confirmados' => (int) ($pedidos['confirmada']->total ?? 0),
+                'pagados' => (int) (($pedidos['pagada']->total ?? 0) + ($pedidos['en_preparacion']->total ?? 0) + ($pedidos['enviada']->total ?? 0)),
                 'completados' => (int) ($pedidos['completada']->total ?? 0),
                 'cancelados' => (int) ($pedidos['cancelada']->total ?? 0),
                 'ultimo' => $ultimo ? ['id' => $ultimo->id, 'folio' => $ultimo->folio, 'estado' => $ultimo->estado, 'total' => (float) $ultimo->total] : null,
+            ],
+            'pagos' => [
+                'aprobados' => (int) Pago::propios($usuario->id)->where('estado', 'aprobado')->count(),
+                'monto_pagado' => round((float) Pago::propios($usuario->id)->where('estado', 'aprobado')->sum('monto'), 2),
+                'rechazados' => (int) Pago::propios($usuario->id)->where('estado', 'rechazado')->count(),
             ],
             'apartados' => [
                 'activos' => (int) (($apartados['pendiente'] ?? 0) + ($apartados['confirmado'] ?? 0)),

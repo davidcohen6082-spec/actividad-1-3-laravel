@@ -89,6 +89,12 @@ Route::prefix('v1')->group(function () {
             Route::patch('pedidos/{id}/confirmar', [Client\PedidoController::class, 'confirmar'])->whereNumber('id')->name('v1.client.pedidos.confirmar');
             Route::delete('pedidos/{id}', [Client\PedidoController::class, 'destroy'])->whereNumber('id')->name('v1.client.pedidos.destroy');
 
+            // Actividad 5.10 · pagos (la API es el único intermediario con la pasarela)
+            Route::get('pagos', [Client\PagoController::class, 'index'])->name('v1.client.pagos.index');
+            Route::get('pagos/usuario/{id}', [Client\PagoController::class, 'porUsuario'])->whereNumber('id')->name('v1.client.pagos.usuario');
+            Route::post('pagos', [Client\PagoController::class, 'store'])->middleware('throttle:pagos-api')->name('v1.client.pagos.store');
+            Route::get('pagos/{id}', [Client\PagoController::class, 'show'])->whereNumber('id')->name('v1.client.pagos.show');
+
             Route::get('apartados', [Client\ApartadoController::class, 'index'])->name('v1.client.apartados.index');
             Route::post('apartados', [Client\ApartadoController::class, 'store'])->name('v1.client.apartados.store');
             Route::get('apartados/{id}', [Client\ApartadoController::class, 'show'])->whereNumber('id')->name('v1.client.apartados.show');

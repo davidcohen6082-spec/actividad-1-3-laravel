@@ -18,6 +18,7 @@ class PedidoResource extends JsonResource
             'estado' => $this->estado,
             'cancelable' => $this->esCancelable(),
             'confirmable' => $this->estado === 'pendiente',
+            'pagable' => $this->esPagable(),
             'total' => (float) $this->total,
             'observaciones' => $this->notas,
             'fecha' => $this->fecha ? Carbon::parse($this->fecha)->toIso8601String() : null,

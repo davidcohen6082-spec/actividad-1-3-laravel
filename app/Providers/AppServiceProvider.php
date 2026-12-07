@@ -21,13 +21,19 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // La API es el único punto que se comunica con la pasarela (Actividad 5.10).
+        $this->app->bind(\App\Services\Pagos\PasarelaPago::class, fn () => match (config('pagos.pasarela')) {
+            default => new \App\Services\Pagos\PasarelaSimulada(),
+        });
     }
 
     public function boot(): void
     {
         // Límite de intentos en login/registro: 20 por minuto, por IP y por endpoint.
         RateLimiter::for('auth-api', fn (Request $request) => Limit::perMinute(20)->by($request->ip().'|'.$request->path()));
+
+        // Pagos: 15 solicitudes por minuto por usuario autenticado.
+        RateLimiter::for('pagos-api', fn (Request $request) => Limit::perMinute(15)->by($request->user()?->id ?: $request->ip()));
 
         /*
          * GATES (reglas generales del área administrativa).
@@ -52,6 +58,8 @@ class AppServiceProvider extends ServiceProvider
         // Actividad 4.3: recursos administrativos (productos) protegidos por Policy.
         Gate::policy(Producto::class, ProductoAdminPolicy::class);
         Gate::policy(Orden::class, OrdenPolicy::class);
+        Gate::policy(\App\Models\Pago::class, \App\Policies\PagoPolicy::class);
+        Gate::define('pagar', [\App\Policies\PagoPolicy::class, 'pagar']);
         Gate::policy(\App\Models\Apartado::class, \App\Policies\ApartadoPolicy::class);
         Gate::policy(\App\Models\Reservacion::class, \App\Policies\ReservacionPolicy::class);
         Gate::policy(ListaDeseo::class, ListaDeseoPolicy::class);

@@ -10,7 +10,10 @@ use Illuminate\Validation\ValidationException;
 
 class Orden extends Model
 {
-    public const ESTADOS = ['pendiente', 'confirmada', 'completada', 'cancelada'];
+    // Flujo: pendiente (por pagar) -> confirmada -> pagada -> en_preparacion -> enviada -> completada. cancelada: solo antes del pago.
+    public const ESTADOS = ['pendiente', 'confirmada', 'pagada', 'en_preparacion', 'enviada', 'completada', 'cancelada'];
+    /** Estados posteriores al pago: los avanza el administrador. */
+    public const ESTADOS_POSTERIORES_AL_PAGO = ['pagada', 'en_preparacion', 'enviada'];
 
     protected $table = 'ordenes';
     protected $fillable = [
@@ -37,6 +40,12 @@ class Orden extends Model
 
     /** Se puede cancelar mientras no esté completada: pendiente o confirmada (aún sin pago). */
     public function esCancelable(): bool
+    {
+        return in_array($this->estado, ['pendiente', 'confirmada'], true);
+    }
+
+    /** Pedido pendiente de pago (Actividad 5.10): aún no cancelado ni pagado. */
+    public function esPagable(): bool
     {
         return in_array($this->estado, ['pendiente', 'confirmada'], true);
     }
@@ -101,6 +110,7 @@ class Orden extends Model
 
     public function usuario() { return $this->belongsTo(Usuario::class); }
     public function detalles() { return $this->hasMany(OrdenDetalle::class); }
+    public function pagos() { return $this->hasMany(Pago::class, 'orden_id'); }
     public function productos()
     {
         return $this->belongsToMany(Producto::class, 'orden_detalles')->withPivot('cantidad', 'precio_unitario')->withTimestamps();
