@@ -52,6 +52,8 @@ class AppServiceProvider extends ServiceProvider
         // Actividad 4.3: recursos administrativos (productos) protegidos por Policy.
         Gate::policy(Producto::class, ProductoAdminPolicy::class);
         Gate::policy(Orden::class, OrdenPolicy::class);
+        Gate::policy(\App\Models\Apartado::class, \App\Policies\ApartadoPolicy::class);
+        Gate::policy(\App\Models\Reservacion::class, \App\Policies\ReservacionPolicy::class);
         Gate::policy(ListaDeseo::class, ListaDeseoPolicy::class);
         Gate::policy(CarritoItem::class, CarritoItemPolicy::class);
     }

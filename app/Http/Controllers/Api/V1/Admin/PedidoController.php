@@ -60,7 +60,7 @@ class PedidoController extends Controller
             'estado.in' => 'El estado debe ser: '.implode(', ', Orden::ESTADOS).'.',
         ]);
 
-        if ($pedido->estado !== 'pendiente') {
+        if (! $pedido->esCancelable()) {
             return $this->error("Solo se puede cambiar el estado de un pedido pendiente (estado actual: {$pedido->estado}).", 409);
         }
 

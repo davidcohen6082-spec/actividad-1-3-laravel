@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             OrdenDetalleSeeder::class,
             LogSeeder::class,
             ClienteSeeder::class,
+            ServicioSeeder::class,
         ]);
     }
 }

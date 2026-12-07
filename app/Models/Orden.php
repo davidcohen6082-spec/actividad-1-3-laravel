@@ -10,10 +10,20 @@ use Illuminate\Validation\ValidationException;
 
 class Orden extends Model
 {
-    public const ESTADOS = ['pendiente', 'completada', 'cancelada'];
+    public const ESTADOS = ['pendiente', 'confirmada', 'completada', 'cancelada'];
 
     protected $table = 'ordenes';
-    protected $fillable = ['usuario_id', 'estado', 'total', 'notas', 'fecha'];
+    protected $fillable = [
+        'usuario_id', 'estado', 'total', 'notas', 'fecha',
+        // 5.9: confirmación previa al pago y campos reservados para la integración de pagos
+        'confirmado_en', 'metodo_pago', 'estado_pago', 'fecha_pago', 'referencia_bancaria', 'confirmacion_transaccion',
+    ];
+
+    /** Folio legible del pedido: PED-000016. */
+    public function getFolioAttribute(): string
+    {
+        return 'PED-'.str_pad((string) $this->id, 6, '0', STR_PAD_LEFT);
+    }
 
     /**
      * ELOQUENT SCOPE (Actividad 4.4): limita la consulta a los registros del propietario.
@@ -25,9 +35,16 @@ class Orden extends Model
         return $consulta->where('usuario_id', $usuarioId);
     }
 
+    /** Se puede cancelar mientras no esté completada: pendiente o confirmada (aún sin pago). */
     public function esCancelable(): bool
     {
-        return $this->estado === 'pendiente';
+        return in_array($this->estado, ['pendiente', 'confirmada'], true);
+    }
+
+    /** Confirmación previa al pago (5.9): pendiente → confirmada, con el pago en espera. */
+    public function confirmar(): void
+    {
+        $this->update(['estado' => 'confirmada', 'confirmado_en' => now(), 'estado_pago' => 'pendiente']);
     }
 
     /**

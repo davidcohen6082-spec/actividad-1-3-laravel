@@ -61,6 +61,11 @@ Route::prefix('v1')->group(function () {
 
         Route::get('categorias', [CatalogoController::class, 'categorias'])->name('v1.client.categorias');
         Route::get('informacion', [CatalogoController::class, 'informacion'])->name('v1.client.informacion');
+
+        // Servicios con cita y su disponibilidad (5.9): públicos, el visitante ve los horarios antes de iniciar sesión.
+        Route::get('servicios', [Client\ServicioController::class, 'index'])->name('v1.client.servicios');
+        Route::get('servicios/{id}/disponibilidad', [Client\ServicioController::class, 'disponibilidad'])->whereNumber('id')->name('v1.client.servicios.disponibilidad');
+
         Route::post('register', [Client\AuthController::class, 'register'])->middleware('throttle:auth-api')->name('v1.client.register');
         Route::post('login', [Client\AuthController::class, 'login'])->middleware('throttle:auth-api')->name('v1.client.login');
 
@@ -72,6 +77,28 @@ Route::prefix('v1')->group(function () {
 
             Route::apiResource('mis-registros', Client\RegistroController::class)
                 ->parameters(['mis-registros' => 'id'])->names('v1.client.registros');
+
+            // ------------------------------------------------------- Actividad 5.9 · operaciones del usuario
+            Route::get('panel', [Client\PanelController::class, 'resumen'])->name('v1.client.panel');
+            Route::post('sincronizar', [Client\SincronizacionController::class, 'store'])->name('v1.client.sincronizar');
+
+            Route::get('pedidos', [Client\PedidoController::class, 'index'])->name('v1.client.pedidos.index');
+            Route::get('pedidos/usuario/{id}', [Client\PedidoController::class, 'porUsuario'])->whereNumber('id')->name('v1.client.pedidos.usuario');
+            Route::post('pedidos', [Client\PedidoController::class, 'store'])->name('v1.client.pedidos.store');
+            Route::get('pedidos/{id}', [Client\PedidoController::class, 'show'])->whereNumber('id')->name('v1.client.pedidos.show');
+            Route::patch('pedidos/{id}/confirmar', [Client\PedidoController::class, 'confirmar'])->whereNumber('id')->name('v1.client.pedidos.confirmar');
+            Route::delete('pedidos/{id}', [Client\PedidoController::class, 'destroy'])->whereNumber('id')->name('v1.client.pedidos.destroy');
+
+            Route::get('apartados', [Client\ApartadoController::class, 'index'])->name('v1.client.apartados.index');
+            Route::post('apartados', [Client\ApartadoController::class, 'store'])->name('v1.client.apartados.store');
+            Route::get('apartados/{id}', [Client\ApartadoController::class, 'show'])->whereNumber('id')->name('v1.client.apartados.show');
+            Route::patch('apartados/{id}/confirmar', [Client\ApartadoController::class, 'confirmar'])->whereNumber('id')->name('v1.client.apartados.confirmar');
+            Route::delete('apartados/{id}', [Client\ApartadoController::class, 'destroy'])->whereNumber('id')->name('v1.client.apartados.destroy');
+
+            Route::get('reservaciones', [Client\ReservacionController::class, 'index'])->name('v1.client.reservaciones.index');
+            Route::post('reservaciones', [Client\ReservacionController::class, 'store'])->name('v1.client.reservaciones.store');
+            Route::get('reservaciones/{id}', [Client\ReservacionController::class, 'show'])->whereNumber('id')->name('v1.client.reservaciones.show');
+            Route::delete('reservaciones/{id}', [Client\ReservacionController::class, 'destroy'])->whereNumber('id')->name('v1.client.reservaciones.destroy');
         });
     });
 
