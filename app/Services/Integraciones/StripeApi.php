@@ -25,7 +25,7 @@ class StripeApi
         $r = $this->http()->withHeaders(['Idempotency-Key' => $claveIdempotencia])->post(self::BASE.'/payment_intents', [
             'amount' => $montoCentavos,
             'currency' => config('integraciones.stripe.currency'),
-            'payment_method_types' => ['card'],
+            'automatic_payment_methods' => ['enabled' => 'true', 'allow_redirects' => 'never'],
             'description' => $descripcion,
             'metadata' => $metadata,
         ]);
