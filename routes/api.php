@@ -66,7 +66,12 @@ Route::prefix('v1')->group(function () {
         Route::get('servicios', [Client\ServicioController::class, 'index'])->name('v1.client.servicios');
         Route::get('servicios/{id}/disponibilidad', [Client\ServicioController::class, 'disponibilidad'])->whereNumber('id')->name('v1.client.servicios.disponibilidad');
 
-        Route::post('register', [Client\AuthController::class, 'register'])->middleware('throttle:auth-api')->name('v1.client.register');
+        // Proyecto Final: llaves públicas de las APIs de terceros, login con Google y webhook de Stripe (firmado por Stripe).
+        Route::get('integraciones', Client\IntegracionesController::class)->name('v1.client.integraciones');
+        Route::post('auth/google', [Client\SocialAuthController::class, 'google'])->middleware('throttle:auth-api')->name('v1.client.auth.google');
+        Route::post('webhooks/stripe', [Client\PagoStripeController::class, 'webhook'])->name('v1.client.webhooks.stripe');
+
+        Route::post('register', [Client\AuthController::class, 'register'])->middleware(['throttle:auth-api', 'recaptcha'])->name('v1.client.register');
         Route::post('login', [Client\AuthController::class, 'login'])->middleware('throttle:auth-api')->name('v1.client.login');
 
         Route::middleware(['auth:sanctum', 'solo.cliente'])->group(function () {
@@ -90,6 +95,12 @@ Route::prefix('v1')->group(function () {
             Route::delete('pedidos/{id}', [Client\PedidoController::class, 'destroy'])->whereNumber('id')->name('v1.client.pedidos.destroy');
 
             // Actividad 5.10 · pagos (la API es el único intermediario con la pasarela)
+            // Proyecto Final: pago con Stripe (Sandbox) y avatar en Cloudinary
+            Route::post('pagos/stripe/intencion', [Client\PagoStripeController::class, 'intencion'])->middleware(['throttle:pagos-api', 'recaptcha'])->name('v1.client.pagos.stripe.intencion');
+            Route::post('pagos/stripe/confirmar', [Client\PagoStripeController::class, 'confirmar'])->middleware('throttle:pagos-api')->name('v1.client.pagos.stripe.confirmar');
+            Route::get('perfil/avatar/firma', [Client\AvatarController::class, 'firma'])->name('v1.client.avatar.firma');
+            Route::put('perfil/avatar', [Client\AvatarController::class, 'guardar'])->name('v1.client.avatar.guardar');
+            Route::delete('perfil/avatar', [Client\AvatarController::class, 'eliminar'])->name('v1.client.avatar.eliminar');
             Route::get('pagos', [Client\PagoController::class, 'index'])->name('v1.client.pagos.index');
             Route::get('pagos/usuario/{id}', [Client\PagoController::class, 'porUsuario'])->whereNumber('id')->name('v1.client.pagos.usuario');
             Route::post('pagos', [Client\PagoController::class, 'store'])->middleware('throttle:pagos-api')->name('v1.client.pagos.store');

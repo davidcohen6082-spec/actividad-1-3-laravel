@@ -18,6 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Detrás del proxy HTTPS de Railway/Render: confía en X-Forwarded-* para generar URLs https y detectar la IP real.
+        $middleware->trustProxies(at: '*');
+
         // Solo las rutas web redirigen al login; la API responde 401 en JSON.
         $middleware->redirectGuestsTo(function (Request $request) {
             if ($request->is('api/*') || $request->expectsJson()) {
@@ -30,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'solo.admin' => SoloAdministrador::class,
             'solo.cliente' => SoloCliente::class,
+            'recaptcha' => \App\Http\Middleware\VerificarRecaptcha::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
